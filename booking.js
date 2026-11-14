@@ -31,6 +31,27 @@ const rescheduleTime = document.getElementById("rescheduleTime");
 const closeRescheduleModal = document.getElementById("closeRescheduleModal");
 const skipVipBtn = document.getElementById("skipVipBtn");
 const toast = document.getElementById("toast");
+const headerPrice = document.getElementById("headerPrice");
+const selectedPriceSummary = document.getElementById("selectedPriceSummary");
+const selectedDurationSummary = document.getElementById("selectedDurationSummary");
+const bookingSummary = document.getElementById("bookingSummary");
+const successModal = document.getElementById("successModal");
+const successDate = document.getElementById("successDate");
+const successTime = document.getElementById("successTime");
+const successPrice = document.getElementById("successPrice");
+const closeSuccessModal = document.getElementById("closeSuccessModal");
+const announceModal = document.getElementById("announceModal");
+const closeAnnounceModal = document.getElementById("closeAnnounceModal");
+const announceVip = document.getElementById("announceVip");
+const announceVipText = document.getElementById("announceVipText");
+
+// Anuncio de precio + horario de diciembre: se muestra maximo 2 veces por dispositivo.
+const ANNOUNCEMENT = {
+  KEY: "jmb_announce_dic2026_views",
+  MAX_VIEWS: 2,
+  LAST_DAY: "2026-12-31"
+};
+let isSubmittingBooking = false;
 
 let visibleMonth = new Date();
 visibleMonth.setDate(1);
@@ -56,9 +77,16 @@ function showToast(message) {
 
 function updateSummary() {
   selectedDateSummary.textContent = selectedDateKey ? prettyDate(selectedDateKey) : "Sin seleccionar";
-  selectedTimeSummary.textContent = selectedTime ? timeLabel(selectedTime) : "Sin seleccionar";
+  selectedTimeSummary.textContent = selectedTime
+    ? `${timeLabel(selectedTime)} - ${timeEndLabel(selectedDateKey, selectedTime)}`
+    : "Sin seleccionar";
+  if (selectedPriceSummary) selectedPriceSummary.textContent = formatPrice(priceForDate(selectedDateKey || null));
+  if (selectedDurationSummary) {
+    selectedDurationSummary.textContent = slotMinutesForDate(selectedDateKey) === 30 ? "30 minutos" : "1 hora";
+  }
+  if (headerPrice) headerPrice.textContent = formatPrice(priceForDate());
   const quotaReached = bookingsInWindow >= STUDIO.MAX_BOOKINGS_PER_WINDOW;
-  confirmBooking.disabled = quotaReached || !(selectedDateKey && selectedTime);
+  confirmBooking.disabled = isSubmittingBooking || quotaReached || !(selectedDateKey && selectedTime);
   quotaWarning?.classList.toggle("hidden", !quotaReached);
   if (quotaReached) {
     confirmBooking.classList.add("quota-blocked");
@@ -204,7 +232,7 @@ async function renderAppointmentBanners() {
     upcomingList.innerHTML = "";
   } else {
     upcomingList.innerHTML = upcomingListItems
-      .map((item) => `<li><strong>${prettyDateShort(item.dateKey)}</strong> - ${timeLabel(item.time)} <span class="pill">${item.kind}</span></li>`)
+      .map((item) => `<li><strong>${prettyDateShort(item.dateKey)}</strong> - ${timeLabel(item.time)} <span class="pill${item.kind === "VIP" ? " vip-pill" : ""}">${item.kind}</span></li>`)
       .join("");
     upcomingBanner.classList.remove("hidden");
   }
@@ -343,8 +371,14 @@ async function openDay(dateKey) {
     : "Selecciona una hora libre para tu cita.";
 
   daySlots.innerHTML = "";
+  let lunchShown = !isDecemberSpecial(dateKey);
 
   slots.forEach((slot) => {
+    if (!lunchShown && slot.time >= "14:00") {
+      daySlots.appendChild(createLunchBreak());
+      lunchShown = true;
+    }
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = `slot${selectedDateKey === dateKey && selectedTime === slot.time ? " selected" : ""}`;
@@ -361,6 +395,7 @@ async function openDay(dateKey) {
         updateSummary();
         modal.classList.add("hidden");
         showToast(`Horario seleccionado: ${prettyDate(dateKey)} - ${timeLabel(slot.time)}`);
+        focusBookingSummary();
       });
       daySlots.appendChild(button);
       return;
@@ -382,6 +417,89 @@ async function openDay(dateKey) {
   });
 }
 
+function createLunchBreak() {
+  const lunch = document.createElement("div");
+  lunch.className = "slot-break";
+  lunch.textContent = "Almuerzo - 1:00 a 2:00 p.m.";
+  return lunch;
+}
+
+function focusBookingSummary() {
+  if (!bookingSummary) return;
+  bookingSummary.scrollIntoView({ behavior: "smooth", block: "center" });
+  confirmBooking.classList.remove("attention");
+  void confirmBooking.offsetWidth;
+  confirmBooking.classList.add("attention");
+}
+
+function setBookingLoading(loading) {
+  isSubmittingBooking = loading;
+  confirmBooking.classList.toggle("loading", loading);
+  confirmBooking.textContent = loading ? "Reservando..." : "Confirmar cita";
+  updateSummary();
+}
+
+function openSuccessModal(appointment) {
+  if (!successModal) {
+    showToast("Cita confirmada. Te esperamos en JMbarber.");
+    return;
+  }
+  successDate.textContent = prettyDate(appointment.date);
+  successTime.textContent = `${timeLabel(appointment.time)} - ${timeEndLabel(appointment.date, appointment.time)}`;
+  successPrice.textContent = formatPrice(appointment.price);
+  window.clearTimeout(showToast.timer);
+  toast.classList.add("hidden");
+  successModal.classList.remove("hidden");
+  closeSuccessModal?.focus();
+}
+
+function closeSuccessAndShowUpcoming() {
+  successModal?.classList.add("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (upcomingBanner) {
+    upcomingBanner.classList.remove("flash");
+    void upcomingBanner.offsetWidth;
+    upcomingBanner.classList.add("flash");
+  }
+}
+
+function readAnnouncementViews() {
+  try {
+    return Number(localStorage.getItem(ANNOUNCEMENT.KEY) || 0);
+  } catch (error) {
+    return ANNOUNCEMENT.MAX_VIEWS;
+  }
+}
+
+function maybeShowAnnouncement() {
+  if (!announceModal) return;
+  if (toDateKey(new Date()) > ANNOUNCEMENT.LAST_DAY) return;
+
+  const views = readAnnouncementViews();
+  if (views >= ANNOUNCEMENT.MAX_VIEWS) return;
+
+  try {
+    localStorage.setItem(ANNOUNCEMENT.KEY, String(views + 1));
+  } catch (error) {
+    // Sin almacenamiento disponible: se muestra igual, sin contar.
+  }
+
+  const myVips = getMyVipSchedules();
+  if (announceVip && myVips.length) {
+    const lines = myVips.map((vip) => `${WEEKDAY_NAMES[vip.day_of_week]} ${timeLabel(vip.time)}`);
+    announceVipText.textContent = `Conservas tu misma hora fija (${lines.join(", ")}). En diciembre tu turno dura 30 minutos.`;
+    announceVip.classList.remove("hidden");
+  }
+
+  const hideAnnouncement = () => announceModal.classList.add("hidden");
+  closeAnnounceModal?.addEventListener("click", hideAnnouncement, { once: true });
+  announceModal.addEventListener("click", (event) => {
+    if (event.target === announceModal) hideAnnouncement();
+  });
+
+  announceModal.classList.remove("hidden");
+}
+
 function populateRescheduleTimeOptions(dateKey) {
   // Ahora pasamos dateKey para que el modal de reagendar muestre las horas correctas de ese día
   rescheduleTime.innerHTML = defaultTimesRange(dateKey) 
@@ -398,6 +516,7 @@ function openRescheduleEditor(occurrence, originalDateKey) {
   rescheduleDate.value = originalDateKey;
   populateRescheduleTimeOptions(originalDateKey);
   rescheduleTime.value = occurrence.time;
+  if (!rescheduleTime.value) rescheduleTime.selectedIndex = 0;
   modal.classList.add("hidden");
   rescheduleModal.classList.remove("hidden");
 }
@@ -469,6 +588,7 @@ async function skipVipDay() {
 }
 
 async function submitBooking() {
+  if (isSubmittingBooking) return;
   const user = getCurrentUser();
 
   if (!selectedDateKey || !selectedTime) {
@@ -481,15 +601,24 @@ async function submitBooking() {
     return;
   }
 
-  bookingsInWindow = await countUserBookingsInWindow(
-    user.id,
-    getClientWindowStart(),
-    getClientWindowEnd()
-  );
+  setBookingLoading(true);
+
+  try {
+    bookingsInWindow = await countUserBookingsInWindow(
+      user.id,
+      getClientWindowStart(),
+      getClientWindowEnd()
+    );
+  } catch (error) {
+    console.error(error);
+    setBookingLoading(false);
+    showToast("No se pudo confirmar la cita. Revisa la conexion.");
+    return;
+  }
   updateQuotaPill();
-  updateSummary();
 
   if (bookingsInWindow >= STUDIO.MAX_BOOKINGS_PER_WINDOW) {
+    setBookingLoading(false);
     showToast(`Has alcanzado el maximo de ${STUDIO.MAX_BOOKINGS_PER_WINDOW} citas en los proximos 7 dias. Cancela una o espera a que pasen.`);
     return;
   }
@@ -501,12 +630,13 @@ async function submitBooking() {
     date: selectedDateKey,
     time: selectedTime,
     service: "Corte",
-    price: STUDIO.PRICE
+    price: priceForDate(selectedDateKey)
   };
 
   const { error } = await db.from("appointments").insert(appointment);
 
   if (error) {
+    setBookingLoading(false);
     if (error.code === "23505") {
       showToast("Ese horario acaba de ocuparse. Elige otro.");
       selectedTime = "";
@@ -521,13 +651,21 @@ async function submitBooking() {
     return;
   }
 
-  await notifyBookingCreated(appointment);
+  // Aviso inmediato: la cita ya quedo guardada.
   selectedTime = "";
-  await refreshBookingData();
-  await renderCalendar();
-  await renderAppointmentBanners();
+  setBookingLoading(false);
+  openSuccessModal(appointment);
+
+  // Notificaciones y refresco de datos en segundo plano.
+  notifyBookingCreated(appointment).catch((notifyError) => console.error(notifyError));
+  try {
+    await refreshBookingData();
+    await renderAppointmentBanners();
+    await renderCalendar();
+  } catch (refreshError) {
+    console.error(refreshError);
+  }
   updateSummary();
-  showToast("Cita confirmada. Te esperamos en JMbarber.");
 }
 
 async function initBooking() {
@@ -535,8 +673,10 @@ async function initBooking() {
   if (!currentClient) return;
 
   hydrateUser(currentClient);
+  updateSummary();
   await refreshBookingData();
   renderVipBanner();
+  maybeShowAnnouncement();
   await renderAppointmentBanners();
   await processDueReminders(currentClient);
   await initPushForCurrentUser(currentClient, "client");
@@ -570,10 +710,25 @@ async function initBooking() {
 
   skipVipBtn.addEventListener("click", skipVipDay);
 
+  rescheduleDate.addEventListener("change", () => {
+    if (!rescheduleDate.value) return;
+    const previous = rescheduleTime.value;
+    populateRescheduleTimeOptions(rescheduleDate.value);
+    rescheduleTime.value = previous;
+    if (!rescheduleTime.value) rescheduleTime.selectedIndex = 0;
+  });
+
+  closeSuccessModal?.addEventListener("click", closeSuccessAndShowUpcoming);
+  successModal?.addEventListener("click", (event) => {
+    if (event.target === successModal) closeSuccessAndShowUpcoming();
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       modal.classList.add("hidden");
       rescheduleModal.classList.add("hidden");
+      announceModal?.classList.add("hidden");
+      if (successModal && !successModal.classList.contains("hidden")) closeSuccessAndShowUpcoming();
     }
   });
 

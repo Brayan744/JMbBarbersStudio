@@ -584,7 +584,22 @@ async function openDay(dateKey) {
     return;
   }
 
+  const lunchInHours = slots.some((slot) => isLunchTime(dateKey, slot.time));
+  let lunchShown = !isDecemberSpecial(dateKey) || lunchInHours;
+
   slots.forEach((slot) => {
+    if (!lunchShown && slot.time >= "14:00") {
+      const lunchRow = document.createElement("div");
+      lunchRow.className = "time-row lunch-row";
+      lunchRow.innerHTML = `
+        <strong>1:00 p.m.</strong>
+        <div class="muted">Almuerzo (1:00 a 2:00 p.m.) - bloqueado por defecto</div>
+        <span class="pill">Almuerzo</span>
+      `;
+      dayAppointments.appendChild(lunchRow);
+      lunchShown = true;
+    }
+
     const row = document.createElement("div");
     row.className = `time-row${slot.status !== "free" ? " busy" : ""}`;
 
@@ -593,7 +608,7 @@ async function openDay(dateKey) {
         <strong>${timeLabel(slot.time)}</strong>
         <div>
           <strong>${slot.appointment.name}</strong>
-          <div class="muted small">${slot.appointment.phone} - Corte - $16.000</div>
+          <div class="muted small">${slot.appointment.phone} - Corte - ${formatPrice(slot.appointment.price || priceForDate(dateKey))}</div>
         </div>
         <button class="btn danger" type="button">Eliminar</button>
       `;
@@ -669,7 +684,7 @@ async function openScheduleEditor(dateKey) {
   activeDateKey = dateKey;
   const record = await loadDayScheduleRecord(dateKey);
   scheduleDayClosed = Boolean(record?.closed);
-  scheduleDraft = new Set(scheduleDayClosed ? [] : (record?.hours?.length ? record.hours : defaultTimesRange()));
+  scheduleDraft = new Set(scheduleDayClosed ? [] : (record?.hours?.length ? record.hours : defaultTimesRange(dateKey)));
   scheduleModalDate.textContent = prettyDate(dateKey);
   scheduleHoursGrid.innerHTML = "";
 
@@ -678,10 +693,12 @@ async function openScheduleEditor(dateKey) {
   }
   updateScheduleEditorState();
 
-  defaultTimesRange(dateKey).forEach((time) => {
+  const editorTimes = [...new Set([...editableTimesRange(dateKey), ...scheduleDraft])].sort();
+  editorTimes.forEach((time) => {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.time = time;
+    if (isLunchTime(dateKey, time)) button.title = "Hora de almuerzo (bloqueada por defecto)";
     button.className = `slot schedule-hour${scheduleDraft.has(time) ? " selected" : ""}`;
     button.textContent = timeLabel(time);
     button.addEventListener("click", () => {
@@ -797,7 +814,7 @@ async function initAdmin() {
   dayOffToggle?.addEventListener("change", () => {
     scheduleDayClosed = dayOffToggle.checked;
     if (scheduleDayClosed) scheduleDraft.clear();
-    else if (scheduleDraft.size === 0) defaultTimesRange().forEach((time) => scheduleDraft.add(time));
+    else if (scheduleDraft.size === 0) defaultTimesRange(activeDateKey).forEach((time) => scheduleDraft.add(time));
     updateScheduleEditorState();
     scheduleHoursGrid.querySelectorAll(".schedule-hour").forEach((button) => {
       const time = button.dataset.time;

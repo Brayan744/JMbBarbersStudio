@@ -13,7 +13,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agendar cita | JMbarber</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261114">
 </head>
 <body class="shell">
   <header class="topbar">
@@ -24,7 +24,7 @@
         </span>
         <div>
           JMbarber
-          <span>Corte profesional - $16.000</span>
+          <span>Corte profesional - <span id="headerPrice">$16.000</span></span>
         </div>
       </a>
       <div class="nav-actions">
@@ -112,7 +112,7 @@
         </section>
       </article>
 
-      <aside class="section card">
+      <aside class="section card" id="bookingSummary">
         <div class="section-head">
           <div>
             <p class="eyebrow">Resumen</p>
@@ -121,7 +121,8 @@
         </div>
         <ul class="summary-list">
           <li><span class="muted">Servicio</span><strong>Corte</strong></li>
-          <li><span class="muted">Precio</span><strong>$16.000</strong></li>
+          <li><span class="muted">Precio</span><strong id="selectedPriceSummary">$16.000</strong></li>
+          <li><span class="muted">Duracion</span><strong id="selectedDurationSummary">1 hora</strong></li>
           <li><span class="muted">Fecha</span><strong id="selectedDateSummary">Sin seleccionar</strong></li>
           <li><span class="muted">Hora</span><strong id="selectedTimeSummary">Sin seleccionar</strong></li>
         </ul>
@@ -179,13 +180,71 @@
     </article>
   </section>
 
+  <section id="successModal" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="successTitle">
+    <article class="modal-card success-card">
+      <div class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="eyebrow">Reserva confirmada</p>
+      <h2 id="successTitle">Listo, ya tienes tu cita</h2>
+      <p class="muted">Te esperamos en JMbarber. Llega unos minutos antes.</p>
+      <ul class="success-details">
+        <li><span>Fecha</span><strong id="successDate">-</strong></li>
+        <li><span>Hora</span><strong id="successTime">-</strong></li>
+        <li><span>Servicio</span><strong>Corte</strong></li>
+        <li><span>Precio</span><strong id="successPrice">-</strong></li>
+      </ul>
+      <button class="btn full" type="button" id="closeSuccessModal">Ver mis proximas citas</button>
+    </article>
+  </section>
+
+  <section id="announceModal" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="announceTitle">
+    <article class="modal-card announce-card">
+      <div class="announce-hero">
+        <p class="eyebrow">Novedades JMbarber</p>
+        <h2 id="announceTitle">Nuevo precio y horario de diciembre</h2>
+      </div>
+      <div class="announce-body">
+        <div class="announce-item">
+          <span class="announce-badge">$</span>
+          <div>
+            <strong>Corte a $18.000</strong>
+            <p class="muted small">A partir del 18 de noviembre el corte tiene un valor de $18.000.</p>
+          </div>
+        </div>
+        <div class="announce-item">
+          <span class="announce-badge">30'</span>
+          <div>
+            <strong>Diciembre: turnos de 30 minutos</strong>
+            <p class="muted small">Del 1 al 31 de diciembre abrimos desde las 8:00 a.m. Los dias 6, 7, 23, 24, 29 y 30 abrimos desde las 7:00 a.m.</p>
+          </div>
+        </div>
+        <div class="announce-item">
+          <span class="announce-badge">1pm</span>
+          <div>
+            <strong>Almuerzo de 1:00 a 2:00 p.m.</strong>
+            <p class="muted small">En diciembre esa hora no estara disponible para citas.</p>
+          </div>
+        </div>
+        <div class="announce-item vip hidden" id="announceVip">
+          <span class="announce-badge">VIP</span>
+          <div>
+            <strong>Tu horario VIP se mantiene</strong>
+            <p class="muted small" id="announceVipText">Conservas tu misma hora fija; en diciembre tu turno dura 30 minutos.</p>
+          </div>
+        </div>
+        <button class="btn full" type="button" id="closeAnnounceModal">Entendido</button>
+      </div>
+    </article>
+  </section>
+
   <div id="toast" class="toast hidden" role="status"></div>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="studio-utils.js"></script>
-  <script src="push.js"></script>
-  <script src="notify.js"></script>
-  <script src="booking.js"></script>
+  <script src="supabase-config.js?v=20261114"></script>
+  <script src="studio-utils.js?v=20261114"></script>
+  <script src="push.js?v=20261114"></script>
+  <script src="notify.js?v=20261114"></script>
+  <script src="booking.js?v=20261114"></script>
 </body>
 </html>

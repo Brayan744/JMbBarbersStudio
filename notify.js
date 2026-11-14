@@ -39,8 +39,9 @@ async function queueNotification({
   return true;
 }
 
-function bookingConfirmationMessage({ name, dateKey, time }) {
-  return `Hola ${name}, reserva exitosa para ${prettyDateShort(dateKey)} a las ${timeLabel(time)}. Servicio: Corte $16.000.`;
+function bookingConfirmationMessage({ name, dateKey, time, price }) {
+  const value = formatPrice(price || priceForDate(dateKey));
+  return `Hola ${name}, reserva exitosa para ${prettyDateShort(dateKey)} a las ${timeLabel(time)}. Servicio: Corte ${value}.`;
 }
 
 function barberBookingAlertMessage({ name, phone, dateKey, time }) {
@@ -65,7 +66,8 @@ async function notifyBookingCreated(appointment) {
   const clientMessage = bookingConfirmationMessage({
     name: appointment.name,
     dateKey: appointment.date,
-    time: appointment.time
+    time: appointment.time,
+    price: appointment.price
   });
 
   await Promise.all([

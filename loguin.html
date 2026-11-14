@@ -13,7 +13,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Acceso | JMbarber</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261114">
 </head>
 <body>
   <main class="login-page">
@@ -23,7 +23,7 @@
         <h1>Estilo moderno, agenda sin vueltas.</h1>
         <p>Reserva cortes, entra como cliente o administra las citas del estudio desde un panel claro y elegante.</p>
         <div class="hero-tags" aria-label="Caracteristicas">
-          <span>Corte $16k</span>
+          <span id="loginPriceTag">Corte $16k</span>
           <span>7am - 9pm</span>
           <span>Agenda online</span>
         </div>
@@ -86,7 +86,14 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth.js"></script>
+  <script src="supabase-config.js?v=20261114"></script>
+  <script src="auth.js?v=20261114"></script>
+  <script>
+    (function () {
+      var d = new Date();
+      var key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if (key >= "2026-11-18") document.getElementById("loginPriceTag").textContent = "Corte $18k";
+    })();
+  </script>
 </body>
 </html>
