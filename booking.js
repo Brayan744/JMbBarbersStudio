@@ -82,7 +82,8 @@ function updateSummary() {
     : "Sin seleccionar";
   if (selectedPriceSummary) selectedPriceSummary.textContent = formatPrice(priceForDate(selectedDateKey || null));
   if (selectedDurationSummary) {
-    selectedDurationSummary.textContent = slotMinutesForDate(selectedDateKey) === 30 ? "30 minutos" : "1 hora";
+    const durationDateKey = selectedDateKey || toDateKey(new Date());
+    selectedDurationSummary.textContent = slotMinutesForDate(durationDateKey) === 30 ? "Media hora" : "1 hora";
   }
   if (headerPrice) headerPrice.textContent = formatPrice(priceForDate());
   const quotaReached = bookingsInWindow >= STUDIO.MAX_BOOKINGS_PER_WINDOW;
