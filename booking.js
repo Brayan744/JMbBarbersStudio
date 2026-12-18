@@ -508,14 +508,21 @@ function populateRescheduleTimeOptions(dateKey) {
     .join("");
 }
 
-function openRescheduleEditor(occurrence, originalDateKey) {
+function openRescheduleEditor(occurrence, clickedDateKey) {
+  // Si la cita ya fue movida a este dia, se edita ese mismo cambio (fecha original),
+  // en lugar de crear uno nuevo que dejaria la cita duplicada.
+  const originalDateKey = occurrence.isRescheduledTo && occurrence.originalDate
+    ? occurrence.originalDate
+    : clickedDateKey;
   activeReschedule = { occurrence, originalDateKey };
   rescheduleTitle.textContent = "Cambiar cita VIP";
-  rescheduleSubtitle.textContent = `Cita fija del ${prettyDateShort(originalDateKey)} a las ${timeLabel(occurrence.time)}.`;
+  rescheduleSubtitle.textContent = occurrence.isRescheduledTo
+    ? `Cita VIP movida al ${prettyDateShort(clickedDateKey)} a las ${timeLabel(occurrence.time)}`
+    : `Cita fija del ${prettyDateShort(originalDateKey)} a las ${timeLabel(occurrence.time)}`;
   rescheduleDate.min = getClientWindowStart();
   rescheduleDate.max = getClientWindowEnd();
-  rescheduleDate.value = originalDateKey;
-  populateRescheduleTimeOptions(originalDateKey);
+  rescheduleDate.value = clickedDateKey;
+  populateRescheduleTimeOptions(clickedDateKey);
   rescheduleTime.value = occurrence.time;
   if (!rescheduleTime.value) rescheduleTime.selectedIndex = 0;
   modal.classList.add("hidden");
